@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Présence des profs</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 30px auto; padding: 0 15px; }
+    input, button { font-size: 18px; padding: 10px; margin: 5px 0; }
+    button { cursor: pointer; border: none; border-radius: 8px; color: white; }
+    #btnArrive { background: #2e9e4f; }
+    #btnPart { background: #d9534f; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f0f0f0; }
+  </style>
+</head>
+<body>
+  <h1>Présence des profs</h1>
+
+  <input id="nom" placeholder="Nom du prof"><br>
+  <button id="btnArrive">J'arrive</button>
+  <button id="btnPart">Je pars</button>
+
+  <table>
+    <thead><tr><th>Prof</th><th>Action</th><th>Heure</th></tr></thead>
+    <tbody id="liste"></tbody>
+  </table>
+
+  <script>
+    // On récupère la liste déjà enregistrée (ou une liste vide)
+    let historique = JSON.parse(localStorage.getItem("historique")) || [];
+
+    function afficher() {
+      const liste = document.getElementById("liste");
+      liste.innerHTML = "";
+      historique.forEach(function (ligne) {
+        liste.innerHTML += "<tr><td>" + ligne.nom + "</td><td>" +
+          ligne.action + "</td><td>" + ligne.heure + "</td></tr>";
+      });
+    }
+
+    function enregistrer(action) {
+      const nom = document.getElementById("nom").value.trim();
+      if (nom === "") { alert("Écris le nom du prof !"); return; }
+      const heure = new Date().toLocaleString("fr-FR");
+      historique.push({ nom: nom, action: action, heure: heure });
+      localStorage.setItem("historique", JSON.stringify(historique));
+      afficher();
+    }
+
+    document.getElementById("btnArrive").onclick = function () { enregistrer("Arrivée"); };
+    document.getElementById("btnPart").onclick = function () { enregistrer("Départ"); };
+
+    afficher();
+  </script>
+</body>
+</html>
