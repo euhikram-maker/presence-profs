@@ -27,32 +27,53 @@
     <tbody id="liste"></tbody>
   </table>
 
-  <script>
-    // On récupère la liste déjà enregistrée (ou une liste vide)
-    let historique = JSON.parse(localStorage.getItem("historique")) || [];
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp }
+      from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    function afficher() {
-      const liste = document.getElementById("liste");
-      liste.innerHTML = "";
-      historique.forEach(function (ligne) {
-        liste.innerHTML += "<tr><td>" + ligne.nom + "</td><td>" +
-          ligne.action + "</td><td>" + ligne.heure + "</td></tr>";
-      });
-    }
+    const firebaseConfig = {
+      apiKey: "AIzaSyD1KP951MOplbSSdjRX-saD7RhrVZw3kZY",
+      authDomain: "presence-profs.firebaseapp.com",
+      projectId: "presence-profs",
+      storageBucket: "presence-profs.firebasestorage.app",
+      messagingSenderId: "609348431312",
+      appId: "1:609348431312:web:1cff9cebaef8e915afddd5"
+    };
 
-    function enregistrer(action) {
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const presences = collection(db, "presences");
+
+    async function enregistrer(action) {
       const nom = document.getElementById("nom").value.trim();
       if (nom === "") { alert("Écris le nom du prof !"); return; }
-      const heure = new Date().toLocaleString("fr-FR");
-      historique.push({ nom: nom, action: action, heure: heure });
-      localStorage.setItem("historique", JSON.stringify(historique));
-      afficher();
+      try {
+        await addDoc(presences, { nom: nom, action: action, date: serverTimestamp() });
+      } catch (erreur) {
+        alert("Erreur : " + erreur.message);
+      }
     }
 
-    document.getElementById("btnArrive").onclick = function () { enregistrer("Arrivée"); };
-    document.getElementById("btnPart").onclick = function () { enregistrer("Départ"); };
+    document.getElementById("btnArrive").addEventListener("click", function () { enregistrer("Arrivée"); });
+    document.getElementById("btnPart").addEventListener("click", function () { enregistrer("Départ"); });
 
-    afficher();
+    // Met le tableau à jour en direct, pour tout le monde
+    const q = query(presences, orderBy("date", "desc"));
+    onSnapshot(q, function (snapshot) {
+      const liste = document.getElementById("liste");
+      liste.innerHTML = "";
+      snapshot.forEach(function (doc) {
+        const d = doc.data({ serverTimestamps: "estimate" });
+        const tr = document.createElement("tr");
+        [d.nom, d.action, d.date.toDate().toLocaleString("fr-FR")].forEach(function (texte) {
+          const td = document.createElement("td");
+          td.textContent = texte;
+          tr.appendChild(td);
+        });
+        liste.appendChild(tr);
+      });
+    });
   </script>
 </body>
 </html>
